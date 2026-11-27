@@ -6,63 +6,68 @@ interface TagProps {
   onClick: () => void;
 }
 
-// Спільний компонент без React.memo, викликається з 4 різних батьків (CR = 0.75)
-export function ActionTag({ label, meta, onClick }: TagProps) {
+// Виправлено за SPG (shared_hazard): спершу стабілізовано всі місця виклику (нижче),
+// потім спільний компонент обгорнуто в React.memo
+export const ActionTag = React.memo(function ActionTag({ label, meta, onClick }: TagProps) {
   return (
     <button className="btn btn-outline-primary btn-sm" onClick={onClick}>
       {label} (P{meta.priority})
     </button>
   );
-}
+});
 
 // Пропси ActionTag не залежать від стану батька: клік змінює лише побічний стан
-// (лічильник поруч із тегом), тому кожен рендер ActionTag після кліку зайвий.
+// (лічильник поруч із тегом). Сталі об'єкти meta винесено за межі компонентів.
+const HEADER_META = { priority: 1 };
+const SIDEBAR_META = { priority: 2 };
+const PROFILE_META = { priority: 3 };
+const FOOTER_META = { priority: 4 };
 
-// Батько 1: стабільний виклик (useMemo + useCallback)
+// Батько 1: стабільний виклик
 function HeaderWidget() {
   const [active, setActive] = useState(false);
-  const stableMeta = React.useMemo(() => ({ priority: 1 }), []);
-  const stableClick = useCallback(() => setActive((a) => !a), []);
+  const toggle = useCallback(() => setActive((a) => !a), []);
 
   return (
     <span className="d-inline-flex gap-1 align-items-center">
-      <ActionTag label="Header" meta={stableMeta} onClick={stableClick} />
+      <ActionTag label="Header" meta={HEADER_META} onClick={toggle} />
       <span className="small">{String(active)}</span>
     </span>
   );
 }
 
-// Батько 2: нестабільний виклик (новий об'єкт і нова функція), клік змінює лише побічний лічильник
+// Батьки 2–4: місця виклику стабілізовано (стала meta + useCallback)
 function SidebarWidget() {
   const [clicks, setClicks] = useState(0);
+  const increment = useCallback(() => setClicks((c) => c + 1), []);
 
   return (
     <span className="d-inline-flex gap-1 align-items-center">
-      <ActionTag label="Sidebar" meta={{ priority: 2 }} onClick={() => setClicks((c) => c + 1)} />
+      <ActionTag label="Sidebar" meta={SIDEBAR_META} onClick={increment} />
       <span className="small">{clicks}</span>
     </span>
   );
 }
 
-// Батько 3: нестабільний виклик (новий об'єкт і нова функція), клік змінює лише побічний лічильник
 function ProfileWidget() {
   const [clicks, setClicks] = useState(0);
+  const increment = useCallback(() => setClicks((c) => c + 1), []);
 
   return (
     <span className="d-inline-flex gap-1 align-items-center">
-      <ActionTag label="Profile" meta={{ priority: 3 }} onClick={() => setClicks((c) => c + 1)} />
+      <ActionTag label="Profile" meta={PROFILE_META} onClick={increment} />
       <span className="small">{clicks}</span>
     </span>
   );
 }
 
-// Батько 4: нестабільний виклик (новий об'єкт і нова функція), клік змінює лише побічний лічильник
 function FooterWidget() {
   const [clicks, setClicks] = useState(0);
+  const increment = useCallback(() => setClicks((c) => c + 1), []);
 
   return (
     <span className="d-inline-flex gap-1 align-items-center">
-      <ActionTag label="Footer" meta={{ priority: 4 }} onClick={() => setClicks((c) => c + 1)} />
+      <ActionTag label="Footer" meta={FOOTER_META} onClick={increment} />
       <span className="small">{clicks}</span>
     </span>
   );

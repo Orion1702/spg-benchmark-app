@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 const HeavyGrid = React.memo(({ items }: { items: number[] }) => {
 	return <div className="small text-secondary">Grid items: {items.join(', ') || '—'}</div>;
@@ -15,8 +15,12 @@ export function ResidualBailoutView({ rawItems }: { rawItems: number[] }) {
 		renderCountRef.current += 1;
 	});
 
-	// Виправлено: сортуємо копію, вхідний масив не мутується
-	const derivedItems = [...rawItems].sort((a, b) => a - b).filter((n) => String(n).includes(filter));
+	// Виправлено: сортуємо копію, вхідний масив не мутується.
+	// v2 (за SPG, memo_breach у режимі off): масив перераховується лише при зміні rawItems або filter
+	const derivedItems = useMemo(
+		() => [...rawItems].sort((a, b) => a - b).filter((n) => String(n).includes(filter)),
+		[rawItems, filter],
+	);
 
 	return (
 		<div className="d-flex flex-column gap-2">
